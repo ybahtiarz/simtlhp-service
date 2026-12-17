@@ -1,34 +1,36 @@
 // Package [lhp] mengelola data LHP (Laporan Hasil Pemeriksaan).
-package lhp
+package service
 
 import (
 	"context"
 	"fmt"
 	"time"
+
+	"github.com/ybahtiarz/simtlhp-service/internal/domain"
 )
 
 type service struct {
-	repo Repository
+	repo domain.LHPRepository
 }
 
 // Membuat instance baru dari [Service]
-func NewService(repo Repository) Service {
+func NewLHPService(repo domain.LHPRepository) domain.LHPService {
 	return &service{repo: repo}
 }
 
 // Membuat LHP baru.
-func (s *service) CreateLHP(ctx context.Context, req CreateLHPRequest) (*LHP, error) {
+func (s *service) CreateLHP(ctx context.Context, req domain.CreateLHPRequest) (*domain.LHP, error) {
 	tanggalLHP, err := time.Parse("2006-01-02", req.TanggalLHP)
 	if err != nil {
-		return nil, fmt.Errorf("invalid tanggal_lhp format: %w", ErrInvalidInput)
+		return nil, fmt.Errorf("invalid tanggal_lhp format: %w", domain.ErrInvalidInput)
 	}
 
 	tanggalST, err := time.Parse("2006-01-02", req.TanggalST)
 	if err != nil {
-		return nil, fmt.Errorf("invalid tanggal_surat_tugas format: %w", ErrInvalidInput)
+		return nil, fmt.Errorf("invalid tanggal_surat_tugas format: %w", domain.ErrInvalidInput)
 	}
 
-	lhp := &LHP{
+	lhp := &domain.LHP{
 		NomorLHP:      req.NomorLHP,
 		TanggalLHP:    tanggalLHP,
 		NomorST:       req.NomorST,
@@ -50,12 +52,12 @@ func (s *service) CreateLHP(ctx context.Context, req CreateLHPRequest) (*LHP, er
 }
 
 // Mengembalikan daftar LHP berdasarkan filter yang diberikan.
-func (s *service) ListLHP(ctx context.Context, filter Filter) ([]LHP, int64, error) {
+func (s *service) ListLHP(ctx context.Context, filter domain.LHPFilter) ([]domain.LHP, int64, error) {
 	return s.repo.FindAll(ctx, filter)
 }
 
 // Mengembalikan detail LHP berdasarkan ID.
-func (s *service) GetLHPDetail(ctx context.Context, id uint64) (*LHP, error) {
+func (s *service) GetLHPDetail(ctx context.Context, id uint64) (*domain.LHP, error) {
 	lhp, err := s.repo.FindByID(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("gagal mendapatkan detail LHP: %w", err)
@@ -73,19 +75,19 @@ func (s *service) DeleteLHP(ctx context.Context, id uint64) error {
 }
 
 // Memperbarui detail LHP.
-func (s *service) UpdateLHP(ctx context.Context, id uint64, req UpdateLHPRequest) (*LHP, error) {
+func (s *service) UpdateLHP(ctx context.Context, id uint64, req domain.UpdateLHPRequest) (*domain.LHP, error) {
 	lhp, err := s.repo.FindByID(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("gagal menemukan LHP: %w", err)
 	}
 	if lhp == nil {
-		return nil, ErrLHPNotFound
+		return nil, domain.ErrLHPNotFound
 	}
 
 	if req.TanggalLHP != nil {
 		t, err := time.Parse("2006-01-02", *req.TanggalLHP)
 		if err != nil {
-			return nil, fmt.Errorf("format tanggal_lhp tidak valid: %w", ErrInvalidInput)
+			return nil, fmt.Errorf("format tanggal_lhp tidak valid: %w", domain.ErrInvalidInput)
 		}
 		lhp.TanggalLHP = t
 	}
@@ -93,7 +95,7 @@ func (s *service) UpdateLHP(ctx context.Context, id uint64, req UpdateLHPRequest
 	if req.TanggalST != nil {
 		t, err := time.Parse("2006-01-02", *req.TanggalST)
 		if err != nil {
-			return nil, fmt.Errorf("format tanggal_surat_tugas tidak valid: %w", ErrInvalidInput)
+			return nil, fmt.Errorf("format tanggal_surat_tugas tidak valid: %w", domain.ErrInvalidInput)
 		}
 		lhp.TanggalST = t
 	}

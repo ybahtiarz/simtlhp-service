@@ -1,13 +1,8 @@
-// Package [lhp] mengelola data LHP (Laporan Hasil Pemeriksaan).
-// file ini berisi definisi struct, interface dan fungsi-fungsi yang berkaitan dengan LHP, termasuk operasi CRUD dan sebagainya.
-package lhp
+package domain
 
 import (
 	"context"
-	"errors"
 	"time"
-
-	"github.com/ybahtiarz/simtlhp-service/internal/temuan"
 )
 
 // TableName mengembalikan nama tabel yang digunakan oleh GORM untuk model LHP. secara default, GORM akan menggunakan nama struct sebagai nama tabel, tetapi dengan fungsi ini kita dapat menentukan nama tabel yang berbeda.
@@ -33,7 +28,7 @@ type LHP struct {
 	CreatedAt     time.Time `json:"created_at" gorm:"column:created_at"`
 	UpdatedAt     time.Time `json:"updated_at" gorm:"column:updated_at"`
 	// DeletedAt     gorm.DeletedAt  `gorm:"index"`
-	Temuan []temuan.Temuan `json:"temuan,omitempty" gorm:"foreignKey:LHPID;references:ID"`
+	Temuan []Temuan `json:"temuan,omitempty" gorm:"foreignKey:LHPID;references:ID"`
 }
 
 // CreateLHPRequest merepresentasikan request untuk membuat LHP baru. Struct ini berisi field-field yang diperlukan untuk membuat LHP, termasuk nomor LHP, tanggal LHP, nomor surat tugas, tanggal surat tugas, tahun PKPT, obrik terkait, dan informasi lainnya. Field tanggal diharapkan dalam format string "YYYY-MM-DD" dan akan diparse menjadi tipe time.Time di service.
@@ -68,7 +63,7 @@ type UpdateLHPRequest struct {
 }
 
 // LHPFilter merepresentasikan filter yang digunakan untuk mengambil daftar LHP dari repository. Struct ini berisi field-field yang dapat digunakan untuk memfilter hasil query, termasuk halaman, batas per halaman, kata kunci pencarian, rentang tanggal, dan status. Field tanggal diharapkan dalam format string "YYYY-MM-DD" dan akan diparse di repository.
-type Filter struct {
+type LHPFilter struct {
 	Page      int     `query:"page"`
 	Limit     int     `query:"limit"`
 	Search    *string `query:"search"`
@@ -77,32 +72,21 @@ type Filter struct {
 }
 
 // LHPRepository mendefinisikan interface untuk operasi CRUD dan query terkait LHP. Interface ini digunakan oleh service untuk berinteraksi dengan data LHP di repository (database), termasuk membuat, mengambil, memperbarui, dan menghapus LHP.
-type Repository interface {
+type LHPRepository interface {
 	Insert(ctx context.Context, lhp *LHP) error
-	FindAll(ctx context.Context, filter Filter) ([]LHP, int64, error)
+	FindAll(ctx context.Context, filter LHPFilter) ([]LHP, int64, error)
 	FindByID(ctx context.Context, id uint64) (*LHP, error)
 	Delete(ctx context.Context, id uint64) error
 	Update(ctx context.Context, lhp *LHP) error
 }
 
 // LHPService mendefinisikan interface untuk operasi bisnis terkait LHP. Interface ini digunakan oleh handler untuk berinteraksi dengan service, termasuk membuat, mengambil daftar, mengambil detail, memperbarui, dan menghapus LHP.
-type Service interface {
+type LHPService interface {
 	CreateLHP(ctx context.Context, req CreateLHPRequest) (*LHP, error)
-	ListLHP(ctx context.Context, filter Filter) ([]LHP, int64, error)
+	ListLHP(ctx context.Context, filter LHPFilter) ([]LHP, int64, error)
 	GetLHPDetail(ctx context.Context, id uint64) (*LHP, error)
 	DeleteLHP(ctx context.Context, id uint64) error
 	UpdateLHP(ctx context.Context, id uint64, req UpdateLHPRequest) (*LHP, error)
 }
-
-var (
-	ErrLHPNotFound  = errors.New("lhp tidak ditemukan")
-	ErrInvalidInput = errors.New("input tidak valid")
-)
-
-type InputError struct{ Msg string }
-
-func (e *InputError) Error() string { return e.Msg }
-
-func (e *InputError) Is(target error) bool { return target == ErrInvalidInput }
 
 const LayoutTanggal = "2006-01-02"

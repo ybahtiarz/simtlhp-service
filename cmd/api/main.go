@@ -9,7 +9,9 @@ import (
 	fiberRecover "github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/joho/godotenv"
 	"github.com/ybahtiarz/simtlhp-service/internal/database"
-	"github.com/ybahtiarz/simtlhp-service/internal/lhp"
+	"github.com/ybahtiarz/simtlhp-service/internal/handler"
+	repo "github.com/ybahtiarz/simtlhp-service/internal/repository"
+	svc "github.com/ybahtiarz/simtlhp-service/internal/service"
 )
 
 func main() {
@@ -41,9 +43,9 @@ func main() {
 		log.Fatal(err)
 	}
 
-	lhpRepo := lhp.NewRepository(db)
-	lhpService := lhp.NewService(lhpRepo)
-	lhpHandler := lhp.NewHandler(lhpService)
+	lhpRepo := repo.NewLHPRepository(db)
+	lhpService := svc.NewLHPService(lhpRepo)
+	lhpHandler := handler.NewLHPHandler(lhpService)
 
 	lhpHandler.RegisterRoutes(app)
 

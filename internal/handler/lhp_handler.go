@@ -1,4 +1,4 @@
-package lhp
+package handler
 
 import (
 	"errors"
@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
+	"github.com/ybahtiarz/simtlhp-service/internal/domain"
 )
 
 type Meta struct {
@@ -25,11 +26,11 @@ type APIResponse struct {
 }
 
 type Handler struct {
-	service  Service
+	service  domain.LHPService
 	validate *validator.Validate
 }
 
-func NewHandler(service Service) *Handler {
+func NewLHPHandler(service domain.LHPService) *Handler {
 	return &Handler{service: service, validate: validator.New()}
 }
 
@@ -42,12 +43,12 @@ func (h *Handler) RegisterRoutes(r fiber.Router) {
 }
 
 func (h *Handler) Create(c fiber.Ctx) error {
-	var req CreateLHPRequest
+	var req domain.CreateLHPRequest
 	if err := c.Bind().Body(&req); err != nil {
-		return writeError(c, fmt.Errorf("bind create: %w: %w", ErrInvalidInput, err))
+		return writeError(c, fmt.Errorf("bind create: %w: %w", domain.ErrInvalidInput, err))
 	}
 	if err := h.validate.Struct(req); err != nil {
-		return writeError(c, fmt.Errorf("validasi create: %w: %w", ErrInvalidInput, err))
+		return writeError(c, fmt.Errorf("validasi create: %w: %w", domain.ErrInvalidInput, err))
 	}
 
 	data, err := h.service.CreateLHP(c.Context(), req)
@@ -71,10 +72,10 @@ func (h *Handler) Detail(c fiber.Ctx) error {
 }
 
 func (h *Handler) List(c fiber.Ctx) error {
-	var f Filter
+	var f domain.LHPFilter
 
 	if err := c.Bind().Query(&f); err != nil {
-		return writeError(c, fmt.Errorf("bind query: %w: %w", ErrInvalidInput, err))
+		return writeError(c, fmt.Errorf("bind query: %w: %w", domain.ErrInvalidInput, err))
 	}
 
 	if f.Page < 1 {
@@ -101,7 +102,7 @@ func (h *Handler) List(c fiber.Ctx) error {
 }
 
 func (h *Handler) Update(c fiber.Ctx) error {
-	var req UpdateLHPRequest
+	var req domain.UpdateLHPRequest
 
 	id, err := parseID(c)
 	if err != nil {
@@ -109,11 +110,11 @@ func (h *Handler) Update(c fiber.Ctx) error {
 	}
 
 	if err := c.Bind().Body(&req); err != nil {
-		return writeError(c, fmt.Errorf("bind update: %w: %w", ErrInvalidInput, err))
+		return writeError(c, fmt.Errorf("bind update: %w: %w", domain.ErrInvalidInput, err))
 	}
 
 	if err := h.validate.Struct(req); err != nil {
-		return writeError(c, fmt.Errorf("validasi update: %w: %w", ErrInvalidInput, err))
+		return writeError(c, fmt.Errorf("validasi update: %w: %w", domain.ErrInvalidInput, err))
 	}
 
 	data, err := h.service.UpdateLHP(c.Context(), id, req)
@@ -140,7 +141,7 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 func parseID(c fiber.Ctx) (uint64, error) {
 	id, err := strconv.ParseUint(c.Params("id"), 10, 64)
 	if err != nil || id == 0 {
-		return 0, ErrInvalidInput
+		return 0, domain.ErrInvalidInput
 	}
 	return id, nil
 }
@@ -149,9 +150,9 @@ func writeError(c fiber.Ctx, err error) error {
 	status, message := fiber.StatusInternalServerError, "terjadi kesalahan pada server"
 	log.Printf("lhp: %v", err)
 	switch {
-	case errors.Is(err, ErrLHPNotFound):
+	case errors.Is(err, domain.ErrLHPNotFound):
 		status, message = fiber.StatusNotFound, "LHP tidak ditemukan"
-	case errors.Is(err, ErrInvalidInput):
+	case errors.Is(err, domain.ErrInvalidInput):
 		status, message = fiber.StatusBadRequest, "data yang dikirim tidak valid"
 	}
 
@@ -170,22 +171,22 @@ func writeSuccess(c fiber.Ctx, status int, message string, data any, meta *Meta)
 	})
 }
 
-func ValidasiTanggalFilter(f Filter) error {
+func ValidasiTanggalFilter(f domain.LHPFilter) error {
 	var start, end time.Time
 	var err error
 
 	if f.StartDate != nil {
-		if start, err = time.Parse(LayoutTanggal, *f.StartDate); err != nil {
-			return fmt.Errorf("start_date harus berformat YYYY-MM-DD: %w", ErrInvalidInput)
+		if start, err = time.Parse(domain.LayoutTanggal, *f.StartDate); err != nil {
+			return fmt.Errorf("start_date harus berformat YYYY-MM-DD: %w", domain.ErrInvalidInput)
 		}
 	}
 	if f.EndDate != nil {
-		if end, err = time.Parse(LayoutTanggal, *f.EndDate); err != nil {
-			return fmt.Errorf("end_date harus berformat YYYY-MM-DD: %w", ErrInvalidInput)
+		if end, err = time.Parse(domain.LayoutTanggal, *f.EndDate); err != nil {
+			return fmt.Errorf("end_date harus berformat YYYY-MM-DD: %w", domain.ErrInvalidInput)
 		}
 	}
 	if f.StartDate != nil && f.EndDate != nil && start.After(end) {
-		return fmt.Errorf("start_date tidak boleh setelah end_date: %w", ErrInvalidInput)
+		return fmt.Errorf("start_date tidak boleh setelah end_date: %w", domain.ErrInvalidInput)
 	}
 	return nil
 }

@@ -1,26 +1,26 @@
-// Package lhp mengelola data LHP (Laporan Hasil Pemeriksaan).
-package lhp
+package repository
 
 import (
 	"context"
 	"errors"
 
+	"github.com/ybahtiarz/simtlhp-service/internal/domain"
 	"gorm.io/gorm"
 )
 
-type repository struct {
+type lhpRepository struct {
 	db *gorm.DB
 }
 
 // NewRepository membuat instance baru dari Repository.
-func NewRepository(db *gorm.DB) Repository {
-	return &repository{
+func NewLHPRepository(db *gorm.DB) domain.LHPRepository {
+	return &lhpRepository{
 		db: db,
 	}
 }
 
 // Insert menambahkan LHP baru ke database.
-func (r *repository) Insert(ctx context.Context, lhp *LHP) error {
+func (r *lhpRepository) Insert(ctx context.Context, lhp *domain.LHP) error {
 	if err := r.db.WithContext(ctx).Create(lhp).Error; err != nil {
 		return err
 	}
@@ -28,25 +28,25 @@ func (r *repository) Insert(ctx context.Context, lhp *LHP) error {
 }
 
 // Update memperbarui data LHP.
-func (r *repository) Update(ctx context.Context, lhp *LHP) error {
+func (r *lhpRepository) Update(ctx context.Context, lhp *domain.LHP) error {
 	return r.db.WithContext(ctx).Save(lhp).Error
 }
 
 // Delete menghapus LHP dari database.
-func (r *repository) Delete(ctx context.Context, id uint64) error {
-	res := r.db.WithContext(ctx).Delete(&LHP{}, "id = ?", id)
+func (r *lhpRepository) Delete(ctx context.Context, id uint64) error {
+	res := r.db.WithContext(ctx).Delete(&domain.LHP{}, "id = ?", id)
 	if res.Error != nil {
 		return res.Error
 	}
 	if res.RowsAffected == 0 {
-		return ErrLHPNotFound
+		return domain.ErrLHPNotFound
 	}
 	return nil
 }
 
 // FindAll mengambil daftar LHP dari database berdasarkan filter yang diberikan.
-func (r *repository) FindAll(ctx context.Context, filter Filter) ([]LHP, int64, error) {
-	var lhps []LHP
+func (r *lhpRepository) FindAll(ctx context.Context, filter domain.LHPFilter) ([]domain.LHP, int64, error) {
+	var lhps []domain.LHP
 	var total int64
 
 	if filter.Page < 1 {
@@ -57,7 +57,7 @@ func (r *repository) FindAll(ctx context.Context, filter Filter) ([]LHP, int64, 
 	}
 	offset := (filter.Page - 1) * filter.Limit
 
-	query := r.db.WithContext(ctx).Model(&LHP{})
+	query := r.db.WithContext(ctx).Model(&domain.LHP{})
 
 	if filter.Search != nil && *filter.Search != "" {
 		search := "%" + *filter.Search + "%"
@@ -89,11 +89,11 @@ func (r *repository) FindAll(ctx context.Context, filter Filter) ([]LHP, int64, 
 }
 
 // FindByID mengambil LHP dari database berdasarkan ID yang diberikan. Fungsi ini menerima context dan ID LHP, dan mengembalikan pointer ke LHP yang ditemukan atau error jika terjadi kesalahan.
-func (r *repository) FindByID(ctx context.Context, id uint64) (*LHP, error) {
-	var lhp LHP
+func (r *lhpRepository) FindByID(ctx context.Context, id uint64) (*domain.LHP, error) {
+	var lhp domain.LHP
 	err := r.db.WithContext(ctx).First(&lhp, "id = ?", id).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, ErrLHPNotFound
+		return nil, domain.ErrLHPNotFound
 	}
 	if err != nil {
 		return nil, err
